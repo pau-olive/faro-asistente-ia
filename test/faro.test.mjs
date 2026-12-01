@@ -141,3 +141,9 @@ describe('filtro inteligente y RAG', () => {
 		assert.equal(primero.apartado, 'NPL')
 	})
 })
+
+test('el filtro de la demo entiende «con algún cliente interesado»', async () => {
+	const marta = await usuario('u-admin-marta')
+	const r = await filtro.buscarActivos({ texto: 'naves libres con algún cliente interesado', user: marta })
+	assert.match(r.sql, /EXISTS \(SELECT 1 FROM cliente_activos/)
+})
