@@ -1,0 +1,37 @@
+[
+	{
+		"pregunta": "el último activo actualizado",
+		"sql": "SELECT id FROM activos ORDER BY actualizado_en DESC LIMIT 1",
+		"explicacion": "El activo con la fecha de actualización más reciente."
+	},
+	{
+		"pregunta": "activos sin fotos publicados en la web",
+		"sql": "SELECT id FROM activos WHERE fotos = 0 AND publicado = 1 ORDER BY creado_en DESC",
+		"explicacion": "Activos publicados que no tienen ninguna foto."
+	},
+	{
+		"pregunta": "naves libres con algún cliente interesado",
+		"sql": "SELECT a.id FROM activos a WHERE a.tipo = 'Nave' AND a.ocupacion = 'libre' AND EXISTS (SELECT 1 FROM cliente_activos ca WHERE ca.activo_id = a.id) ORDER BY a.creado_en DESC",
+		"explicacion": "Naves sin ocupar que siguen uno o más clientes."
+	},
+	{
+		"pregunta": "activos con más interesados",
+		"sql": "SELECT a.id FROM activos a JOIN cliente_activos ca ON ca.activo_id = a.id GROUP BY a.id ORDER BY count(*) DESC LIMIT 20",
+		"explicacion": "Los 20 activos que siguen más clientes."
+	},
+	{
+		"pregunta": "lo que ha entrado este mes con más de un 40% de descuento",
+		"sql": "SELECT id FROM activos WHERE creado_en >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 days') AND precio <= valor_mercado * 0.6 ORDER BY creado_en DESC",
+		"explicacion": "Altas de los últimos 30 días con precio al menos un 40 % por debajo del valor de mercado."
+	},
+	{
+		"pregunta": "activos con operación caída que siguen disponibles",
+		"sql": "SELECT DISTINCT a.id FROM activos a JOIN operaciones o ON o.activo_id = a.id WHERE o.fase = 'caida' AND a.estado = 'disponible'",
+		"explicacion": "Activos disponibles en los que una operación anterior se cayó."
+	},
+	{
+		"pregunta": "activos con notaría en los próximos 30 días",
+		"sql": "SELECT a.id FROM activos a JOIN operaciones o ON o.activo_id = a.id WHERE o.fecha_notaria BETWEEN date('now') AND date('now', '+30 days') ORDER BY o.fecha_notaria",
+		"explicacion": "Activos con firma en notaría prevista en el próximo mes."
+	}
+]

@@ -1,0 +1,117 @@
+{
+	"activos": {
+		"kind": "table",
+		"columns": {
+			"id": "text",
+			"referencia": "text",
+			"categoria": "text",
+			"tipo": "text",
+			"direccion": "text",
+			"municipio": "text",
+			"provincia": "text",
+			"precio": "integer",
+			"valor_mercado": "integer",
+			"superficie": "integer",
+			"habitaciones": "integer",
+			"banos": "integer",
+			"estado": "text",
+			"ocupacion": "text",
+			"publicado": "integer",
+			"fotos": "integer",
+			"propietario_id": "text",
+			"creado_en": "text",
+			"actualizado_en": "text"
+		}
+	},
+	"cliente_activos": {
+		"kind": "table",
+		"columns": {
+			"cliente_id": "text",
+			"activo_id": "text",
+			"interes": "text",
+			"creado_en": "text"
+		}
+	},
+	"clientes": {
+		"kind": "table",
+		"columns": {
+			"id": "text",
+			"nombre": "text",
+			"telefono": "text",
+			"email": "text",
+			"fase": "text",
+			"origen": "text",
+			"gestor_id": "text",
+			"nda_firmado": "integer",
+			"presupuesto": "integer",
+			"creado_en": "text",
+			"ultima_actividad": "text"
+		}
+	},
+	"contabilidad_movimientos": {
+		"kind": "table",
+		"columns": {
+			"id": "integer",
+			"fecha": "text",
+			"concepto": "text",
+			"importe": "real"
+		}
+	},
+	"eventos": {
+		"kind": "table",
+		"columns": {
+			"id": "integer",
+			"cliente_id": "text",
+			"tipo": "text",
+			"resumen": "text",
+			"creado_en": "text"
+		}
+	},
+	"operaciones": {
+		"kind": "table",
+		"columns": {
+			"id": "integer",
+			"activo_id": "text",
+			"cliente_id": "text",
+			"fase": "text",
+			"precio_oferta": "integer",
+			"precio_final": "integer",
+			"fecha_notaria": "text",
+			"creado_en": "text"
+		}
+	},
+	"propietarios": {
+		"kind": "table",
+		"columns": {
+			"id": "text",
+			"nombre": "text",
+			"tipo": "text",
+			"email_contacto": "text",
+			"telefono_contacto": "text",
+			"persona_contacto": "text"
+		}
+	},
+	"tareas": {
+		"kind": "table",
+		"columns": {
+			"id": "integer",
+			"titulo": "text",
+			"estado": "text",
+			"prioridad": "text",
+			"vence": "text",
+			"asignada_a": "text",
+			"cliente_id": "text",
+			"creado_en": "text"
+		}
+	},
+	"usuarios": {
+		"kind": "table",
+		"columns": {
+			"id": "text",
+			"nombre": "text",
+			"rol": "text",
+			"email": "text",
+			"ve_contabilidad": "integer"
+		}
+	}
+}

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faro - asistente de IA para un CRM inmobiliario (demo)</title>
+<link rel="icon" href="faro.svg" type="image/svg+xml">
+<style>
+	:root {
+		--fondo: #0f172a; --panel: #111c33; --panel2: #16233f; --borde: #23324f; --texto: #e2e8f0;
+		--suave: #94a3b8; --acento: #38bdf8; --acento2: #0ea5e9; --ok: #34d399; --aviso: #fbbf24; --mal: #f87171;
+		font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--fondo); color: var(--texto); font-size: 14px; height: 100vh; display: flex; flex-direction: column; }
+	header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--borde); background: #0b1224; }
+	header h1 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 10px; }
+	header h1 small { color: var(--suave); font-weight: 400; font-size: 13px; }
+	.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--borde); color: var(--suave); font-size: 12px; background: var(--panel); }
+	.chip b { color: var(--texto); font-weight: 600; }
+	.espacio { flex: 1; }
+	select, input, textarea, button { font: inherit; color: var(--texto); }
+	select { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; }
+	button { cursor: pointer; background: var(--panel2); border: 1px solid var(--borde); border-radius: 8px; padding: 7px 12px; }
+	button:hover { border-color: var(--acento); }
+	button.primario { background: var(--acento2); border-color: var(--acento2); color: #04111f; font-weight: 600; }
+	button:disabled { opacity: .5; cursor: default; }
+	main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr); min-height: 0; }
+	section { display: flex; flex-direction: column; min-height: 0; }
+	section + section { border-left: 1px solid var(--borde); }
+	.cabecera { padding: 14px 20px 10px; border-bottom: 1px solid var(--borde); }
+	.cabecera h2 { margin: 0 0 4px; font-size: 15px; }
+	.cabecera p { margin: 0; color: var(--suave); font-size: 12.5px; }
+	.filtro { display: flex; gap: 8px; margin-top: 10px; }
+	.filtro input { flex: 1; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; }
+	.explicacion { margin: 10px 20px 0; padding: 10px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--borde); font-size: 12.5px; color: var(--suave); display: none; }
+	.explicacion b { color: var(--texto); }
+	.explicacion code { display: block; margin-top: 6px; color: #a5f3fc; white-space: pre-wrap; font-size: 11.5px; }
+	.tabla { overflow: auto; flex: 1; padding: 10px 20px 20px; }
+	table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+	th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+	th { color: var(--suave); font-weight: 500; position: sticky; top: 0; background: var(--fondo); }
+	tbody tr { cursor: pointer; }
+	tbody tr:hover { background: var(--panel); }
+	tbody tr.abierta { background: #0c2a3d; outline: 1px solid var(--acento2); }
+	td.num { text-align: right; font-variant-numeric: tabular-nums; }
+	.estado { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; }
+	.estado.disponible { background: #064e3b; color: #a7f3d0; } .estado.reservado { background: #713f12; color: #fde68a; } .estado.vendido { background: #334155; color: #cbd5e1; }
+	.conversacion { flex: 1; overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+	.msg { max-width: 92%; line-height: 1.5; }
+	.msg.user { align-self: flex-end; background: var(--acento2); color: #04111f; padding: 9px 13px; border-radius: 14px 14px 4px 14px; }
+	.msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--borde); padding: 11px 14px; border-radius: 14px 14px 14px 4px; }
+	.msg p { margin: 0 0 8px; } .msg p:last-child { margin-bottom: 0; }
+	.msg ul, .msg ol { margin: 4px 0 8px; padding-left: 20px; }
+	.msg table { margin: 6px 0 8px; font-size: 12px; } .msg th { background: var(--panel); }
+	.msg a { color: var(--acento); }
+	.herramientas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+	.herramientas span { font-size: 11px; color: var(--suave); border: 1px dashed var(--borde); border-radius: 6px; padding: 1px 6px; font-family: ui-monospace, monospace; }
+	.tarjeta { border: 1px solid var(--borde); border-radius: 10px; background: var(--panel2); padding: 10px 12px; margin: 8px 0; }
+	.tarjeta .titulo { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+	.tarjeta .titulo svg { width: 16px; height: 16px; stroke: var(--acento); }
+	.tarjeta .campo { color: var(--suave); font-size: 12.5px; }
+	.tarjeta pre { white-space: pre-wrap; font-family: inherit; margin: 6px 0 8px; font-size: 13px; }
+	.tarjeta .botones, .botones { display: flex; gap: 8px; margin-top: 8px; }
+	.hecho { color: var(--ok); font-size: 12.5px; }
+	.escribiendo::after { content: ''; display: inline-block; width: 7px; height: 14px; background: var(--acento); margin-left: 3px; vertical-align: -2px; animation: parpadeo 1s steps(2) infinite; }
+	@keyframes parpadeo { to { opacity: 0; } }
+	.contexto { margin: 0 20px; padding: 7px 10px; font-size: 12px; color: var(--suave); border: 1px solid var(--borde); border-bottom: 0; border-radius: 8px 8px 0 0; display: none; justify-content: space-between; align-items: center; background: #0c2a3d; }
+	.contexto b { color: var(--texto); }
+	.contexto button { padding: 2px 8px; font-size: 11.5px; }
+	.entrada { display: flex; gap: 8px; padding: 0 20px 16px; }
+	.entrada textarea { flex: 1; resize: none; height: 46px; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 11px 13px; }
+	.sugerencias { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 10px; }
+	.sugerencias button { font-size: 12px; padding: 4px 10px; border-radius: 999px; color: var(--suave); }
+	.vacio { color: var(--suave); text-align: center; margin: auto; max-width: 420px; line-height: 1.6; }
+	.vacio svg { width: 44px; height: 44px; stroke: var(--acento); margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+	<h1>
+		<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 21h4l-1-11h-2z"/><path d="M9 10h6"/><path d="M10 7h4v3h-4z"/><path d="M12 4v3"/><path d="M4 6l4 2M20 6l-4 2M3 11h4M21 11h-4"/></svg>
+		Faro <small>asistente de IA del CRM</small>
+	</h1>
+	<span class="chip" id="estado">motor <b>...</b></span>
+	<span class="espacio"></span>
+	<label class="chip" for="usuario">Entrar como</label>
+	<select id="usuario" aria-label="Usuario de la demo"></select>
+	<button id="nueva" title="Empezar una conversación nueva">Nueva conversación</button>
+</header>
+<main>
+	<section>
+		<div class="cabecera">
+			<h2>Activos</h2>
+			<p>Cartera de ejemplo. Escribe lo que buscas con tus palabras: el filtro inteligente lo convierte en una consulta SQL de solo lectura con tus permisos. Pulsa una fila para abrir su ficha en el asistente.</p>
+			<form class="filtro" id="formFiltro">
+				<input id="textoFiltro" placeholder="p. ej. naves libres con interesados, o pisos en Valencia por menos de 150000" autocomplete="off">
+				<button class="primario" type="submit">Buscar</button>
+				<button type="button" id="limpiarFiltro">Todo</button>
+			</form>
+		</div>
+		<div class="explicacion" id="explicacion"></div>
+		<div class="tabla">
+			<table>
+				<thead><tr><th>Referencia</th><th>Tipo</th><th>Municipio</th><th>Provincia</th><th class="num">Precio</th><th class="num">Dto.</th><th class="num">m²</th><th>Estado</th><th>Ocupación</th><th class="num">Fotos</th></tr></thead>
+				<tbody id="filas"></tbody>
+			</table>
+		</div>
+	</section>
+	<section>
+		<div class="cabecera">
+			<h2>Asistente</h2>
+			<p id="perfil">Responde con los datos que puede ver la persona que pregunta.</p>
+		</div>
+		<div class="conversacion" id="conversacion"></div>
+		<div class="sugerencias" id="sugerencias"></div>
+		<div class="contexto" id="contexto"><span>Ficha abierta: <b id="contextoTitulo"></b></span><button id="cerrarFicha">Cerrar ficha</button></div>
+		<form class="entrada" id="formChat">
+			<textarea id="mensaje" placeholder="Pregunta lo que quieras sobre clientes, activos o tareas" aria-label="Mensaje"></textarea>
+			<button class="primario" id="enviar" type="submit">Enviar</button>
+			<button id="detener" type="button" hidden>Detener</button>
+		</form>
+	</section>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const estado = { usuario: null, usuarios: [], sessionId: null, ficha: null, activos: [], corriendo: false }
+const euros = n => (n == null ? '-' : Math.round(n).toLocaleString('es-ES') + ' €')
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const ICONO_CORREO = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
+const ICONO_TAREA = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg>'
+
+const api = async (ruta, cuerpo) => {
+	const r = await fetch(ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userToken: estado.usuario?.token, ...cuerpo }) })
+	return r.json()
+}
+
+// ---------- markdown mínimo (lo que usa el asistente: negrita, listas, tablas, enlaces, bloques) ----------
+const enLinea = t => esc(t)
+	.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+	.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+	.replace(/`([^`]+)`/g, '<code>$1</code>')
+	.replace(/\[([^\]]+)\]\((\/api\/fichero\/[^)\s]+)\)/g, (_m, txt, url) => `<a href="${url}?token=${encodeURIComponent(estado.usuario.token)}" download>${txt}</a>`)
+
+const bloqueEspecial = (tipo, nombre, cuerpo) => {
+	let datos = null
+	try { datos = JSON.parse(cuerpo) } catch {}
+	if (!datos) return `<pre>${esc(cuerpo)}</pre>`
+	const id = 'b' + Math.random().toString(36).slice(2)
+	if (tipo === 'correo') {
+		const para = datos.para ? `Para: ${esc(datos.para)}` : 'Para: propietario del activo (lo resuelve dirección)'
+		return `<div class="tarjeta" id="${id}" data-tipo="correo" data-json='${esc(JSON.stringify(datos))}'>
+			<div class="titulo">${ICONO_CORREO}${esc(nombre || 'Borrador de correo')}</div>
+			<div class="campo">${para}${datos.desde ? ` · Desde: ${esc(datos.desde)}` : ''}</div>
+			<div class="campo">Asunto: <b>${esc(datos.asunto)}</b></div>
+			<pre>${esc(datos.cuerpo)}</pre>
+			<div class="botones"><button class="primario" data-confirmar="${id}">Vale, mándalo</button><button data-cambiar>Cambiar algo</button></div></div>`
+	}
+	const args = datos.args ?? {}
+	return `<div class="tarjeta" id="${id}" data-tipo="tarea" data-json='${esc(JSON.stringify(args))}'>
+		<div class="titulo">${ICONO_TAREA}${esc(nombre || args.title)}</div>
+		<div class="campo">Tarea interna · prioridad ${esc(({ high: 'alta', medium: 'media', low: 'baja' })[args.priority] ?? args.priority ?? 'media')}</div>
+		<div class="botones"><button class="primario" data-confirmar="${id}">Crear tarea</button></div></div>`
+}
+
+const markdown = texto => {
+	const partes = []
+	const re = /```(correo|action)(?:\s+name="([^"]*)")?\n([\s\S]*?)```/g
+	let ultimo = 0, m
+	while ((m = re.exec(texto))) {
+		partes.push(['md', texto.slice(ultimo, m.index)])
+		partes.push(['bloque', m])
+		ultimo = re.lastIndex
+	}
+	const resto = texto.slice(ultimo)
+	// un bloque que aún se está escribiendo no se pinta a medias
+	const abierto = resto.indexOf('```')
+	partes.push(['md', abierto >= 0 ? resto.slice(0, abierto) : resto])
+	return partes.map(([tipo, v]) => (tipo === 'bloque' ? bloqueEspecial(v[1], v[2], v[3]) : mdPlano(v))).join('')
+}
+
+const mdPlano = texto => {
+	const lineas = texto.split('\n')
+	let html = '', i = 0
+	while (i < lineas.length) {
+		const l = lineas[i]
+		if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lineas[i + 1] ?? '')) {
+			const celdas = s => s.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+			html += '<table><thead><tr>' + celdas(l).map(c => `<th>${enLinea(c)}</th>`).join('') + '</tr></thead><tbody>'
+			i += 2
+			while (i < lineas.length && /^\s*\|.*\|\s*$/.test(lineas[i])) html += '<tr>' + celdas(lineas[i++]).map(c => `<td>${enLinea(c)}</td>`).join('') + '</tr>'
+			html += '</tbody></table>'
+		} else if (/^\s*[-*] /.test(l)) {
+			html += '<ul>'
+			while (i < lineas.length && /^\s*[-*] /.test(lineas[i])) html += `<li>${enLinea(lineas[i++].replace(/^\s*[-*] /, ''))}</li>`
+			html += '</ul>'
+		} else if (/^\s*\d+\. /.test(l)) {
+			html += '<ol>'
+			while (i < lineas.length && /^\s*\d+\. /.test(lineas[i])) html += `<li>${enLinea(lineas[i++].replace(/^\s*\d+\. /, ''))}</li>`
+			html += '</ol>'
+		} else if (l.trim() === '') i++
+		else {
+			const p = []
+			while (i < lineas.length && lineas[i].trim() !== '' && !/^\s*([-*] |\d+\. |\|)/.test(lineas[i])) p.push(enLinea(lineas[i++]))
+			if (p.length === 0) p.push(enLinea(lineas[i++]))
+			html += `<p>${p.join('<br>')}</p>`
+		}
+	}
+	return html
+}
+
+// ---------- conversación ----------
+const conv = $('conversacion')
+const NOMBRES_HERRAMIENTA = t => t.replace(/^mcp__/, '').replace('__', '.')
+
+const pintaVacio = () => {
+	conv.innerHTML = `<div class="vacio"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M10 21h4l-1-11h-2z"/><path d="M9 10h6"/><path d="M10 7h4v3h-4z"/><path d="M12 4v3"/></svg><br>
+		Estás en la <b>demo</b> con datos inventados. Cambia de usuario arriba para ver cómo cambian los permisos: un gestor solo ve su cartera y nunca los datos del propietario de un activo.</div>`
+}
+
+const burbuja = (rol, texto = '') => {
+	if (conv.querySelector('.vacio')) conv.innerHTML = ''
+	const d = document.createElement('div')
+	d.className = `msg ${rol}`
+	if (rol === 'user') d.textContent = texto
+	else d.innerHTML = '<div class="herramientas"></div><div class="cuerpo"></div>'
+	conv.appendChild(d)
+	conv.scrollTop = conv.scrollHeight
+	return d
+}
+
+const remataRespuesta = (d, texto) => {
+	if (/¿Te parece\?\s*$/.test(texto)) {
+		const b = document.createElement('div')
+		b.className = 'botones'
+		b.innerHTML = '<button class="primario">Sí, prepáralo</button><button>Cambiar algo</button>'
+		b.children[0].onclick = () => { b.remove(); envia('Sí, prepáralo') }
+		b.children[1].onclick = () => { b.remove(); $('mensaje').focus() }
+		d.appendChild(b)
+	}
+}
+
+const envia = async texto => {
+	if (!texto.trim() || estado.corriendo) return
+	estado.corriendo = true
+	$('enviar').hidden = true; $('detener').hidden = false
+	$('sugerencias').innerHTML = ''
+	burbuja('user', texto)
+	const d = burbuja('assistant')
+	const cuerpo = d.querySelector('.cuerpo'), herr = d.querySelector('.herramientas')
+	cuerpo.classList.add('escribiendo')
+	let acumulado = ''
+	const pantalla = estado.ficha ? { ruta: '/activos', ficha: { tipo: 'activo', id: estado.ficha.id, titulo: estado.ficha.referencia, detalle: `${estado.ficha.tipo} en ${estado.ficha.municipio}` } } : { ruta: '/activos' }
+	try {
+		const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userToken: estado.usuario.token, message: texto, sessionId: estado.sessionId, pantalla }) })
+		const lector = r.body.getReader(), dec = new TextDecoder()
+		let buf = ''
+		for (;;) {
+			const { value, done } = await lector.read()
+			if (done) break
+			buf += dec.decode(value, { stream: true })
+			let corte
+			while ((corte = buf.indexOf('\n\n')) >= 0) {
+				const trozo = buf.slice(0, corte); buf = buf.slice(corte + 2)
+				const ev = trozo.match(/^event: (.+)$/m)?.[1], dato = trozo.match(/^data: (.+)$/m)?.[1]
+				if (!ev || !dato) continue
+				const j = JSON.parse(dato)
+				if (ev === 'session') estado.sessionId = j.sessionId
+				else if (ev === 'status') herr.insertAdjacentHTML('beforeend', `<span>${esc(NOMBRES_HERRAMIENTA(j.tool))}</span>`)
+				else if (ev === 'text') { acumulado += j.text; cuerpo.innerHTML = markdown(acumulado) }
+				else if (ev === 'stopped') acumulado += '\n\n*(detenido)*'
+				else if (ev === 'error') acumulado += '\n\nNo he podido responder. Inténtalo de nuevo.'
+				conv.scrollTop = conv.scrollHeight
+			}
+		}
+	} catch (err) {
+		acumulado += '\n\nSe ha cortado la conexión.'
+	}
+	cuerpo.classList.remove('escribiendo')
+	cuerpo.innerHTML = markdown(acumulado)
+	if (!herr.children.length) herr.remove()
+	remataRespuesta(d, acumulado)
+	conv.scrollTop = conv.scrollHeight
+	estado.corriendo = false
+	$('enviar').hidden = false; $('detener').hidden = true
+}
+
+conv.addEventListener('click', async e => {
+	const id = e.target.dataset?.confirmar
+	if (e.target.dataset && 'cambiar' in e.target.dataset) return $('mensaje').focus()
+	if (!id) return
+	const t = $(id)
+	const r = await api('/api/confirmar', { tipo: t.dataset.tipo, datos: JSON.parse(t.dataset.json) })
+	t.querySelector('.botones').outerHTML = r.ok
+		? `<div class="hecho">${t.dataset.tipo === 'correo' ? 'Confirmado. En la demo no sale ningún correo: queda registrado en data/confirmaciones.jsonl.' : 'Tarea confirmada (registrada en la demo).'}</div>`
+		: '<div class="hecho">No se ha podido confirmar.</div>'
+})
+
+$('formChat').onsubmit = e => { e.preventDefault(); const t = $('mensaje').value; $('mensaje').value = ''; envia(t) }
+$('mensaje').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('formChat').requestSubmit() } })
+$('detener').onclick = () => api('/api/conversacion', { accion: 'detener', id: estado.sessionId })
+$('nueva').onclick = () => { estado.sessionId = null; pintaVacio(); pintaSugerencias() }
+
+const pintaSugerencias = () => {
+	const esGestor = estado.usuario?.rol === 'gestor'
+	const lista = estado.ficha
+		? ['¿Qué hago con este activo?', '¿De quién es este activo?', 'Escribe un correo a Carmen sobre ' + estado.ficha.referencia]
+		: ['¿Cómo va la captación de clientes?', 'Viviendas en Valencia por menos de 150.000', esGestor ? 'Mis tareas pendientes' : 'Resumen de la contabilidad', '¿Qué es un NPL?', 'Pásame en Excel los locales de Barcelona']
+	$('sugerencias').innerHTML = lista.map(s => `<button type="button">${esc(s)}</button>`).join('')
+	for (const b of $('sugerencias').children) b.onclick = () => envia(b.textContent)
+}
+
+// ---------- activos y filtro inteligente ----------
+const pintaActivos = filas => {
+	estado.activos = filas
+	$('filas').innerHTML = filas.map(a => {
+		const dto = a.valor_mercado ? Math.round((1 - a.precio / a.valor_mercado) * 100) + ' %' : '-'
+		return `<tr data-id="${a.id}" class="${estado.ficha?.id === a.id ? 'abierta' : ''}"><td>${esc(a.referencia)}</td><td>${esc(a.tipo)}</td><td>${esc(a.municipio)}</td><td>${esc(a.provincia)}</td><td class="num">${euros(a.precio)}</td><td class="num">${dto}</td><td class="num">${a.superficie ?? '-'}</td><td><span class="estado ${esc(a.estado)}">${esc(a.estado)}</span></td><td>${esc(a.ocupacion)}</td><td class="num">${a.fotos}</td></tr>`
+	}).join('') || '<tr><td colspan="10" style="color:var(--suave)">Ningún activo cumple el criterio.</td></tr>'
+}
+
+const cargaActivos = async ids => pintaActivos((await api('/api/activos', ids ? { ids } : {})).filas ?? [])
+
+$('formFiltro').onsubmit = async e => {
+	e.preventDefault()
+	const texto = $('textoFiltro').value.trim()
+	if (!texto) return
+	const caja = $('explicacion')
+	caja.style.display = 'block'
+	caja.innerHTML = 'Buscando...'
+	const r = await api('/api/filtro', { texto })
+	if (r.error) { caja.textContent = 'No he podido interpretar la búsqueda.'; return }
+	caja.innerHTML = `<b>${r.ids.length} activos.</b> ${esc(r.explicacion)}<br><span>RAG: tablas ${esc(r.rag?.tablas?.join(', '))}; ejemplos parecidos: ${esc(r.rag?.ejemplos?.join(' / ') || 'ninguno')}</span>${r.sql ? `<code>${esc(r.sql)}</code>` : ''}`
+	await cargaActivos(r.ids)
+}
+$('limpiarFiltro').onclick = () => { $('textoFiltro').value = ''; $('explicacion').style.display = 'none'; cargaActivos() }
+
+$('filas').addEventListener('click', e => {
+	const tr = e.target.closest('tr[data-id]')
+	if (!tr) return
+	estado.ficha = estado.activos.find(a => a.id === tr.dataset.id)
+	for (const x of $('filas').children) x.classList.toggle('abierta', x === tr)
+	$('contexto').style.display = 'flex'
+	$('contextoTitulo').textContent = `${estado.ficha.referencia} · ${estado.ficha.tipo} en ${estado.ficha.municipio}`
+	pintaSugerencias()
+})
+$('cerrarFicha').onclick = () => { estado.ficha = null; $('contexto').style.display = 'none'; for (const x of $('filas').children) x.classList.remove('abierta'); pintaSugerencias() }
+
+// ---------- usuarios ----------
+const cambiaUsuario = async id => {
+	estado.usuario = estado.usuarios.find(u => u.id === id)
+	estado.sessionId = null
+	localStorage.setItem('faro-usuario', id)
+	const u = estado.usuario
+	$('perfil').textContent = u.rol === 'admin'
+		? `${u.nombre}, administración: ve toda la empresa${u.veContabilidad ? ' y la contabilidad' : ', sin contabilidad'}.`
+		: `${u.nombre}, gestor: ve sus clientes y la cartera, nunca los datos del propietario de un activo ni la contabilidad.`
+	pintaVacio(); pintaSugerencias()
+	await cargaActivos()
+}
+
+;(async () => {
+	const est = await (await fetch('/api/estado')).json()
+	$('estado').innerHTML = `motor <b>${est.motor === 'demo' ? 'demo (reglas)' : 'Claude'}</b> · datos <b>${est.datos}</b>`
+	estado.usuarios = (await (await fetch('/api/demo/usuarios')).json()).usuarios
+	$('usuario').innerHTML = estado.usuarios.map(u => `<option value="${u.id}">${esc(u.nombre)} (${u.rol})</option>`).join('')
+	const guardado = new URLSearchParams(location.search).get('usuario') || localStorage.getItem('faro-usuario')
+	const inicial = estado.usuarios.some(u => u.id === guardado) ? guardado : estado.usuarios[0].id
+	$('usuario').value = inicial
+	$('usuario').onchange = e => cambiaUsuario(e.target.value)
+	await cambiaUsuario(inicial)
+})()
+</script>
+</body>
+</html>
